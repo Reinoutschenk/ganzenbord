@@ -1,0 +1,517 @@
+# Vul hier de namen van je duo in (of enkel je eigen naam als je alleen werkt)
+
+# Naam 1: [vul hier je naam in]
+
+# Naam 2: [vul hier de naam in]
+
+# Imports
+
+import random # importeert de random module voor het gooien van een dobbelsteen
+
+import pygame # importeert de pygame module voor het maken van een GUI
+
+# >>> NIEUW:
+
+pygame.init()
+
+# --------------- Globale variabelen ---------------
+
+#pion positites
+
+pion_posities = [0, 0]
+
+#wie is er aan de beurt?
+
+beurt = 0
+
+oude_beurt = 0     #voor bijhouden vorige beurt
+
+#is er een winnaar?
+
+winnaar = None
+
+#dobbelsteen worp waarde
+
+worp = 0
+
+#coordinaten van vakjes op het bord.
+
+# de \ op het einde van elke regel zorgt ervoor dat we deze lange regel over
+
+# meerdere regels kunnen verdelen zonder dat python in de war raakt
+
+vakjes = [[160, 683], [286, 683], [356, 683], [415, 683], [482, 683], [545, 683],
+
+[618, 683], [692, 683], [758, 683], [828, 643], [895, 598], [937, 549], [965, 489],
+
+[982, 430], [982, 353], [968, 283], [944, 220], [905, 167], [833, 111], [744, 66],
+
+[664, 62], [597, 62], [536, 62], [464, 62], [398, 62], [335, 62], [265, 66], [198, 94],
+
+[142, 129], [104, 174], [83, 227], [65, 283], [65, 367], [83, 435], [116, 491], [160, 535],
+
+[216, 570], [282, 587], [342, 587], [405, 587], [468, 587], [536, 587], [615, 587],
+
+[692, 587], [755, 578], [816, 528], [863, 458], [877, 402], [874, 335], [856, 283],
+
+[804, 202], [737, 160], [632, 157], [545, 157], [468, 157], [394, 157], [328, 157],
+
+[265, 167], [195, 223], [167, 325], [188, 403], [221, 454], [282, 482], [413, 456]]
+
+#tekst voor op het scherm van speciale regels.
+
+speciale_tekst = ""
+
+# >>> NIEUW: instelbare speciale regels + status
+
+GEVANGENIS_VAK = 31
+
+GEVANGENIS_DUUR = 2
+
+STAPPEN_TERUG = {13: -3, 45: -2, 57: -4}
+
+OVERSLAAN_VAKJES = {19: 1, 52: 2}
+
+PORTALEN = {6: 12, 26: 53, 58: 40}
+
+GANS_VAKJES = {5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 50, 54, 59}
+
+skip_beurten = [0, 0]   # resterende overslagen per speler
+
+in_gevangenis = [0, 0]  # resterende gevangenis-beurten per speler
+
+bonusbeurt = False      # True = huidige speler mag nog een keer
+
+#bord afbeelding laden
+
+bord_afbeelding = pygame.image.load("Ganzenbord.png")
+
+
+
+# ---------- Pygame Initialisatie ----------
+
+#afmetingen van het speelscherm.
+
+#daarna speelscherm, met de juiste afmetingen
+
+WINDOW_SIZE = [1200,800]
+
+screen = pygame.display.set_mode(WINDOW_SIZE)
+
+#titel van het spelscherm instellen
+
+pygame.display.set_caption("Ganzenbord")
+
+#deze boolean is een oneindige loop die doorgaat tot er op het kruisje van sluiten wordt gedrukt.
+
+done = False
+
+
+# --------------- Functies ---------------
+
+def beurt_doorgeven(beurt):   #functie om beurt doortegeven naar andere speler
+
+    if beurt == 1:         #als huidige beurt 1 is
+
+        beurt = 0          #geef de beurt aan speler 0
+
+    else:                  #anders als de huidge beurt 0 is.
+
+        beurt = 1          #geef de beurt aan speler 1
+
+    return beurt           #geef de nieuwe beurt terug.
+
+def beweeg_pion(speler, aantal_stappen) :     #functie om pion te verplaatsen
+
+    global pion_posities
+
+    turn_around = False
+
+    for stap in range (0, aantal_stappen):
+
+        # als we niet op het laatste vakje zijn en niet moeten teruglopen
+
+        if pion_posities[speler] < len(vakjes) - 1 and not turn_around:
+
+            pion_posities[speler] += 1
+
+        else:
+
+            turn_around = True
+
+        if turn_around:
+
+            pion_posities[speler] -= 1
+
+        update_screen("bewegend")
+
+# beweeg pion 1 vakje vooruit
+
+# anders, als we moeten teruglopen
+
+# zet de variabele om terug te lopen op True
+
+# als we moeten teruglopen
+
+# beweeg pion 1 vakje terug
+
+# teken het scherm opnieuw tijdens de beweging
+
+def update_screen(situatie) :   #functie om scherm te updaten
+
+    #update het scherm met nieuwe inhoud.\
+
+    screen.fill((255, 255, 255)) #begin met witte achtergrond
+
+    bord_rect = bord_afbeelding.get_rect()  #vraagt afmetingen bord op
+
+    screen.blit(bord_afbeelding, bord_rect)   # teken bord bij updaten scherm
+
+    # update het scherm met pionnen
+
+    speler0_x = vakjes[pion_posities[0]][0]
+
+    speler0_y = vakjes[pion_posities[0]][1]
+
+    kleur_spelere = (255, 0, 0)
+
+    pygame.draw.circle(screen, kleur_spelere, (speler0_x, speler0_y), 10) # teken pion van speler 0
+
+    speler1_x = vakjes[pion_posities[1]][0] +5 # x coordinaat van speler 1
+
+    speler1_y = vakjes[pion_posities[1]][1] +5 # y coordinaat van speler 1
+
+    kleur_speler1 = (0, 0, 255)
+
+    pygame.draw.circle(screen, kleur_speler1, (speler1_x, speler1_y), 10) # teken pion van speler 1
+
+    myfont = pygame.font.SysFont(None, 30) # maak een font object aan voor de tekst
+
+    # Bepaal welke beurt we moeten weergeven (huidige of vorige)
+
+    if situatie == "bewegend": #tijdens bewegen laten we de huidige beurt zien
+
+        beurt_display = beurt
+
+    else:
+
+        beurt_display = oude_beurt
+
+    # Eerst bepalen we in welke fase van het spel we zitten, dan tekenen we de bijbehorende teksten
+
+    if pion_posities == [0,0]: #als het spel nog moet beginnen
+
+        text = "Druk op spatie om speler 1 te laten beginnen"
+
+        label = myfont.render(text, 1, (0,0,0))
+
+        screen.blit(label, (330, 470))
+
+    elif winnaar == None:     #tijdens het spel.
+
+    # Teken de laatste worp op het scherm:
+
+        text = "Speler " + str(beurt_display + 1) + " gooide: " + str(worp)
+
+        label = myfont.render(text, 1, (0,0,0))
+
+        screen.blit(label, (400, 470))
+
+    # Teken wie er aan de beurt is op het scherm:
+
+        text = "Speler " + str(beurt + 1) + " is aan de beurt"
+
+        label = myfont.render(text, 1, (0,0,0))
+
+        screen.blit(label, (400, 495))
+
+        #teken de regel die er net uitgevoerd is op het scherm.
+
+        label = myfont.render(speciale_tekst, 1, (0,0,0))
+
+        screen.blit(label, (250,260))
+
+    else :                       #einde van het spel
+
+        text = "Speler " + str(winnaar + 1) + " heeft gewonnen !!! "
+
+        label = myfont.render(text, 1, (0,0,0))
+
+        screen.blit(label, (370, 470))
+
+        text = "Druk op Backspace voor een rematch!"
+
+        label = myfont.render(text, 1, (0,0,0))
+
+        screen.blit(label, (370, 495))
+
+
+    pygame.display.flip() # ververs het beeldscherm met de nieuwe graphics
+
+    # wacht 120 ms voor animatie-effect
+
+    # >>> UITGESCHAKELD (was fout):
+
+    # pygame.display.flip()   #ververs het beeldscherm met nieuwe graphicspygame.time.wait(120)   #wacht 120 ms animatie-effect.
+
+    # >>> NIEUW (correcte optionele pauze, als je wil):
+
+    # pygame.time.wait(120)
+
+
+
+# >>> NIEUW: helperfuncties voor specials
+
+def beweeg_delta(speler, delta):
+
+    """Beweeg de pion 'delta' stappen (positief vooruit, negatief achteruit) met animatie."""
+
+    global pion_posities
+
+    if delta == 0:
+
+        return
+
+    stap = 1 if delta > 0 else -1
+
+    for _ in range(abs(delta)):
+
+        nieuwe = pion_posities[speler] + stap
+
+        if 0 <= nieuwe < len(vakjes):
+
+            pion_posities[speler] = nieuwe
+
+        update_screen("bewegend")
+
+# >>> NIEUW:
+
+def verwerk_specials_na_landing(speler):
+
+    """
+
+    Voer speciale regels uit voor het vakje waar de speler nu staat.
+
+    Past globale status aan en zet tekst voor feedback.
+
+    """
+
+    global speciale_tekst, skip_beurten, in_gevangenis, bonusbeurt, winnaar
+
+    meldingen = []
+
+    bonusbeurt = False
+
+    huidige = pion_posities[speler]
+
+    # Gevangenis
+
+    if huidige == GEVANGENIS_VAK:
+
+        in_gevangenis[speler] = GEVANGENIS_DUUR
+
+        meldingen.append(f"Speler {speler+1} gaat naar de gevangenis ({GEVANGENIS_DUUR} beurt(en) overslaan).")
+
+    # Stappen terug
+
+    if huidige in STAPPEN_TERUG:
+
+        delta = STAPPEN_TERUG[huidige]
+
+        meldingen.append(f"Speler {speler+1} moet {abs(delta)} stap(pen) terug.")
+
+        beweeg_delta(speler, delta)
+
+        huidige = pion_posities[speler]
+
+    # Beurten overslaan
+
+    if huidige in OVERSLAAN_VAKJES:
+
+        n = OVERSLAAN_VAKJES[huidige]
+
+        skip_beurten[speler] += n
+
+        meldingen.append(f"Speler {speler+1} mist {n} beurt(en).")
+
+    # Portalen
+
+    if huidige in PORTALEN:
+
+        doel = PORTALEN[huidige]
+
+        meldingen.append(f"Portaal! Speler {speler+1} springt naar vak {doel}.")
+
+        beweeg_delta(speler, doel - huidige)
+
+        huidige = pion_posities[speler]
+
+    # Gans (bonusbeurt)
+
+    if huidige in GANS_VAKJES:
+
+        bonusbeurt = True
+
+        meldingen.append(f"Gans! Speler {speler+1} krijgt een bonusbeurt.")
+
+    # Wincheck ook na specials
+
+    if pion_posities[speler] == 63:
+
+        winnaar = speler
+
+    speciale_tekst = "  |  ".join(meldingen)
+
+    update_screen("normaal")
+
+# >>> NIEUW:
+
+def controleer_overslaan_of_gevangenis(speler):
+
+    """Geeft True terug als de beurt moet worden overgeslagen; past tellers aan en zet tekst."""
+
+    global speciale_tekst, in_gevangenis, skip_beurten
+
+    redenen = []
+
+    if in_gevangenis[speler] > 0:
+
+        in_gevangenis[speler] -= 1
+
+        redenen.append("gevangenis")
+
+    if skip_beurten[speler] > 0:
+
+        skip_beurten[speler] -= 1
+
+        redenen.append("overslaan")
+
+    if redenen:
+
+        speciale_tekst = f"Speler {speler+1} slaat een beurt over ({' & '.join(redenen)})."
+
+        return True
+
+    return False
+
+
+# --------------- Hoofdloop van het spel ---------------
+
+#hoofdspel van het spel
+
+update_screen("normaal")  #update van het scherm
+
+while not done:
+
+             #check gebeurtenissen en verwerk logica van het spel.
+
+    for event in pygame.event.get() :  # loop door alle gebeurtenissen die pygame heeft.
+
+        if event.type == pygame.QUIT:  #als er op kruisje getikt wordt.
+
+            done = True                #zet done op true, zodat we de hoofdloop kunnen verlaten.
+
+        elif event.type == pygame.KEYDOWN: # als er een toets is ingedrukt
+
+            if event.key == pygame.K_SPACE and winnaar == None: # spatie ingedrukt en geen winnaar
+
+                # >>> NIEUW: eerst checken of deze speler zijn beurt moet overslaan
+
+                if controleer_overslaan_of_gevangenis(beurt):
+
+                    oude_beurt = beurt
+
+                    beurt = beurt_doorgeven(beurt)
+
+                    update_screen("normaal")
+
+                    continue
+
+                print("Spatiebalk ingedrukt - hier komt de dobbelsteenworp en pion verplaatsing")
+
+                speciale_tekst = ""        #reset speciale tekst
+
+
+                print("Spatiebalk ingedrukt - hier komt de dobbelsteenworp en pion verplaatsing")
+
+                worp = random.randint(1, 6) # gooi de dobbelsteen (1-6)
+
+                beweeg_pion(beurt, worp) # verplaats de pion van de speler die aan de beurt is
+
+                # >>> NIEUW: verwerk specials NA het landen (gevangenis/terug/portaal/gans)
+
+                verwerk_specials_na_landing(beurt)
+
+                if pion_posities[beurt] == 63:
+
+                    winnaar = beurt
+
+                else:
+
+                    oude_beurt = beurt
+
+                    beurt = beurt_doorgeven(beurt) # geef de beurt door aan de volgende speler
+
+                # >>> NIEUW: bonusbeurt? dan blijft dezelfde speler
+
+                if bonusbeurt and winnaar is None:
+
+                    beurt = oude_beurt
+
+# als de speler op vakje 63 komt
+
+# deze speler is de winnaar
+
+# als de speler niet op vakje 63 komt
+
+# sla de huidige beurt op als oude_beurt
+
+            # >>> AANGEPAST: correcte backspace-toets
+
+            elif event.key == pygame.K_BACKSPACE:
+
+                print("Backspace ingedrukt - Reset het spel")
+
+                pion_posities = [0, 0]
+
+                beurt = 0
+
+                oude_beurt = 0
+
+                winnaar = None
+
+                worp = 0
+
+                # >>> NIEUW: ook nieuwe status resetten
+
+                skip_beurten = [0, 0]
+
+                in_gevangenis = [0, 0]
+
+                bonusbeurt = False
+
+                speciale_tekst = ""
+
+            # >>> UITGESCHAKELD (was fout: spatie in constante-naam). Je originele regel blijft zichtbaar:
+
+            # elif event.key == pygame. K_BACKSPACE:
+
+            #     print("Backspace ingedrukt - Reset het spel")
+
+            #     pion_posities = [0, 0]
+
+            #     beurt = 0
+
+            #     oude_beurt = 0
+
+            #     winnaar = None
+
+            #     worp = 0
+
+            update_screen("normaal")  #update van het scherm
+
+
+# --------------- Afsluiten van Pygame ---------------
+
+pygame.quit() # sluit Pygame en het spel netjes
+ 
